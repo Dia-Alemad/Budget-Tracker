@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="View and manage all your transactions — Budget Tracker">
+  <title>Transactions — Budget Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/>
+        <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/>
+        <path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>
+      </svg>
+      Budget Tracker
+    </a>
+    <button class="menu-toggle" id="menuToggle"><span></span><span></span><span></span></button>
+    <div class="navbar-nav" id="navLinks">
+      <a href="dashboard.html" class="nav-link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+      <a href="transactions.html" class="nav-link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Transactions</a>
+      <a href="add-transaction.html" class="nav-link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Add New</a>
+      <a href="reports.html" class="nav-link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Reports</a>
+      <a href="settings.html" class="nav-link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>Settings</a>
+    </div>
+    <div class="navbar-right">
+      <div class="nav-user">
+        <div class="nav-user-avatar" id="navAvatar"></div>
+        <span id="navUsername"></span>
+      </div>
+      <button class="btn-logout" id="btnLogout">Logout</button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="page-wrapper">
+    <div class="container">
+      <!-- Header -->
+      <div class="page-header animate-in" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1>Transactions</h1>
+          <p>Manage your income and expenses</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" id="btnExport">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </button>
+          <button class="btn btn-outline btn-sm" id="btnExportPDF">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Export PDF
+          </button>
+          <a href="add-transaction.html" class="btn btn-primary btn-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Transaction
+          </a>
+        </div>
+      </div>
+
+      <!-- Balance Bar -->
+      <div class="stat-cards animate-in-delay" style="margin-bottom:24px;">
+        <div class="stat-card stat-card--balance">
+          <div class="stat-card__label">Current Balance</div>
+          <div class="stat-card__value" id="currentBalance">$0.00</div>
+        </div>
+        <div class="stat-card stat-card--income">
+          <div class="stat-card__label">Filtered Income</div>
+          <div class="stat-card__value" id="filteredIncome">$0.00</div>
+        </div>
+        <div class="stat-card stat-card--expense">
+          <div class="stat-card__label">Filtered Expenses</div>
+          <div class="stat-card__value" id="filteredExpenses">$0.00</div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="card animate-in-delay" style="margin-bottom:24px;">
+        <div class="filters-bar">
+          <div class="filter-group">
+            <label for="filterSearch">Search</label>
+            <input type="text" class="form-input" id="filterSearch" placeholder="Search descriptions...">
+          </div>
+          <div class="filter-group">
+            <label for="filterType">Type</label>
+            <select class="form-select" id="filterType">
+              <option value="all">All Types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filterCategory">Category</label>
+            <select class="form-select" id="filterCategory">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filterFrom">From</label>
+            <input type="date" class="form-input" id="filterFrom">
+          </div>
+          <div class="filter-group">
+            <label for="filterTo">To</label>
+            <input type="date" class="form-input" id="filterTo">
+          </div>
+          <div class="filter-group" style="align-self:flex-end;">
+            <button class="btn btn-ghost btn-sm" id="btnClearFilters">Clear Filters</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transaction count -->
+      <div class="flex-between mb-24 animate-in-delay-2" style="font-size:0.85rem; color:var(--color-text-muted);">
+        <span id="transactionCount">0 transactions</span>
+        <span id="sortLabel">Newest first</span>
+      </div>
+
+      <!-- Transactions List -->
+      <div id="transactionsList" class="animate-in-delay-2"></div>
+
+      <!-- Empty State -->
+      <div class="empty-state card" id="transactionsEmpty" style="display:none;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <h3>No transactions found</h3>
+        <p>Try adjusting your filters or add a new transaction.</p>
+        <a href="add-transaction.html" class="btn btn-primary btn-sm">Add Transaction</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <h3>Delete Transaction</h3>
+      <p>Are you sure you want to delete this transaction? This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="btnCancelDelete">Cancel</button>
+        <button class="btn btn-danger" id="btnConfirmDelete">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/transactions.js"></script>
+</body>
+</html>

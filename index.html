@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Personal Budget Tracker — Track your income and expenses with ease.">
+  <title>Budget Tracker — Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+
+<body>
+  <div class="auth-page">
+    <div class="auth-container">
+      <!-- Brand -->
+      <div class="auth-brand">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
+          <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
+          <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
+        </svg>
+        <h1>Budget Tracker</h1>
+        <p>Take control of your personal finances</p>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="auth-card">
+        <!-- Tabs -->
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-tab="login" id="tabLogin">Sign In</button>
+          <button class="auth-tab" data-tab="register" id="tabRegister">Create Account</button>
+        </div>
+
+        <!-- Login Form -->
+        <form class="auth-form active" id="loginForm" novalidate>
+          <div class="auth-error" id="loginError"></div>
+          <div class="form-group">
+            <label class="form-label" for="loginUsername">Username</label>
+            <input type="text" class="form-input" id="loginUsername" placeholder="Enter your username"
+              autocomplete="username">
+            <div class="field-error"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="loginPassword">Password</label>
+            <input type="password" class="form-input" id="loginPassword" placeholder="Enter your password"
+              autocomplete="current-password">
+            <div class="field-error"></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form class="auth-form" id="registerForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="regUsername">Username</label>
+            <input type="text" class="form-input" id="regUsername" placeholder="Choose a username"
+              autocomplete="username">
+            <div class="field-error"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regPassword">Password</label>
+            <input type="password" class="form-input" id="regPassword" placeholder="Create a password"
+              autocomplete="new-password">
+            <div class="field-error"></div>
+            <div class="password-strength">
+              <div class="password-strength__bar"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regConfirm">Confirm Password</label>
+            <input type="password" class="form-input" id="regConfirm" placeholder="Confirm your password"
+              autocomplete="new-password">
+            <div class="field-error"></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Create Account</button>
+        </form>
+
+        <div class="auth-footer">
+          <p>Your data is stored locally in your browser.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+
+</html>
