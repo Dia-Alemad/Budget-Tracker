@@ -257,8 +257,3 @@ document.addEventListener('DOMContentLoaded', () => {
   renderTransactions();
 });
 
-const escapeHTML = (str) => {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-};

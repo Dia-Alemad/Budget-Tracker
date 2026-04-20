@@ -112,16 +112,40 @@ const todayISO = () => {
 };
 
 // ── Categories ──
-const CATEGORIES = ['Food', 'Transport', 'Housing', 'Health', 'Entertainment', 'Salary', 'Other'];
+const CATEGORIES = [
+  'Bills',
+  'Education',
+  'Entertainment',
+  'Food',
+  'Freelance',
+  'Gifts',
+  'Health',
+  'Housing',
+  'Savings',
+  'Salary',
+  'Shopping',
+  'Subscriptions',
+  'Transport',
+  'Travel',
+  'Other',
+];
 
 const CATEGORY_COLORS = {
-  Food: '#f97316',
-  Transport: '#3b82f6',
-  Housing: '#8b5cf6',
-  Health: '#ef4444',
+  Bills:         '#f59e0b',
+  Education:     '#06b6d4',
   Entertainment: '#ec4899',
-  Salary: '#22c55e',
-  Other: '#6b7280',
+  Food:          '#f97316',
+  Freelance:     '#10b981',
+  Gifts:         '#e879f9',
+  Health:        '#ef4444',
+  Housing:       '#8b5cf6',
+  Savings:       '#14b8a6',
+  Salary:        '#22c55e',
+  Shopping:      '#f43f5e',
+  Subscriptions: '#6366f1',
+  Transport:     '#3b82f6',
+  Travel:        '#0ea5e9',
+  Other:         '#6b7280',
 };
 
 // ── Balance Calculation ──
