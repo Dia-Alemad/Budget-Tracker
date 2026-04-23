@@ -2,12 +2,16 @@
  * auth.js — Login, Register, and Logout logic
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   // If user is already logged in, redirect to dashboard
-  const session = getSession();
-  if (session && session.loggedInUser) {
-    window.location.href = 'dashboard.html';
-    return;
+  try {
+    const res = await API.get('/api/auth/me');
+    if (res.success) {
+      window.location.href = 'dashboard.html';
+      return;
+    }
+  } catch {
+    // Not logged in — continue to show login/register forms
   }
 
   // ── Tab Switching ──
@@ -38,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const loginForm = document.getElementById('loginForm');
   const loginError = document.getElementById('loginError');
 
-  loginForm.addEventListener('submit', (e) => {
+  loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const username = document.getElementById('loginUsername').value.trim().toLowerCase();
     const password = document.getElementById('loginPassword').value;
@@ -64,23 +68,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!valid) return;
 
-    const users = getUsers();
-    const user = users.find(u => u.username === username);
-
-    if (!user || !verifyPassword(password, user.passwordHash)) {
-      loginError.textContent = 'Invalid username or password';
+    const res = await API.post('/api/auth/login', { username, password });
+    if (!res.success) {
+      loginError.textContent = res.message || 'Invalid username or password';
       loginError.classList.add('visible');
       return;
     }
 
     // Success
-    setSession(username);
     window.location.href = 'dashboard.html';
   });
 
   // ── Register ──
   const registerForm = document.getElementById('registerForm');
-  registerForm.addEventListener('submit', (e) => {
+  registerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const username = document.getElementById('regUsername').value.trim().toLowerCase();
     const password = document.getElementById('regPassword').value;
@@ -123,26 +124,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!valid) return;
 
-    // Check if username exists
-    const users = getUsers();
-    if (users.find(u => u.username === username)) {
-      validateField(document.getElementById('regUsername'), 'Username already taken');
+    const res = await API.post('/api/auth/register', { username, password });
+    if (!res.success) {
+      if (res.message && res.message.toLowerCase().includes('taken')) {
+        validateField(document.getElementById('regUsername'), 'Username already taken');
+      } else {
+        validateField(document.getElementById('regUsername'), res.message || 'Registration failed');
+      }
       return;
     }
 
-    // Create user
-    users.push({
-      username,
-      passwordHash: hashPassword(password),
-    });
-    saveUsers(users);
-
-    // Initialize user data
-    saveUserTransactions(username, []);
-    saveUserSettings(username, { currency: 'USD', theme: 'light' });
-
-    // Auto-login
-    setSession(username);
+    // Success — auto-login (cookie already set by server)
     window.location.href = 'dashboard.html';
   });
 

@@ -7,8 +7,8 @@ let categoryChartInstance = null;
 let monthlyChartInstance = null;
 let balanceChartInstance = null;
 
-document.addEventListener('DOMContentLoaded', () => {
-  const username = requireAuth();
+document.addEventListener('DOMContentLoaded', async () => {
+  const username = await requireAuth();
   if (!username) return;
 
   setActiveNav();
@@ -20,8 +20,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btnLogout').addEventListener('click', logout);
 
-  const transactions = getUserTransactions(username);
-  const settings = getUserSettings(username);
+  const [transactions, settings] = await Promise.all([
+    getUserTransactions(),
+    getUserSettings(),
+  ]);
   const currency = settings.currency || 'USD';
 
   const emptyEl = document.getElementById('reportsEmpty');
@@ -35,8 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   emptyEl.style.display = 'none';
   chartsSection.style.display = 'block';
-
-
 
   // ═══ 1. Spending by Category — Doughnut ═══
   const expenses = transactions.filter(t => t.type === 'expense');
@@ -187,10 +187,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return { x: t.date, y: cumulative };
   });
 
-  // Group by date for cleaner chart
   const dateMap = {};
   balanceData.forEach(d => {
-    dateMap[d.x] = d.y; // last cumulative value on that date
+    dateMap[d.x] = d.y;
   });
 
   const balanceDates = Object.keys(dateMap);
@@ -249,7 +248,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ═══ 4. Monthly Breakdown Table ═══
-  // Get all months that have transactions
   const allMonthKeys = new Set();
   transactions.forEach(t => {
     allMonthKeys.add(t.date.substring(0, 7));
@@ -307,7 +305,6 @@ document.addEventListener('DOMContentLoaded', () => {
       doc.setTextColor(100, 116, 139);
       doc.text(`Generated on ${formatDate(todayISO())} for ${username}`, 14, 28);
 
-      // Summary
       const totalIncome = calculateTotalIncome(transactions);
       const totalExpenses = calculateTotalExpenses(transactions);
       const balance = calculateBalance(transactions);
@@ -337,8 +334,8 @@ document.addEventListener('DOMContentLoaded', () => {
       doc.line(14, y, 196, y);
       y += 6;
 
-      const sorted = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
-      sorted.forEach(t => {
+      const sorted2 = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+      sorted2.forEach(t => {
         if (y > 275) {
           doc.addPage();
           y = 20;

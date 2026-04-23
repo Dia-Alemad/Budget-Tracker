@@ -1,80 +1,67 @@
 /**
  * utils.js — Shared utility functions for Budget Tracker
+ * (Rewritten: localStorage replaced with API calls to Express backend)
  */
 
-// ── Storage Keys ──
-const KEYS = {
-  USERS: 'budgetapp_users',
-  SESSION: 'budgetapp_session',
-  transactions: (user) => `budgetapp_${user}_transactions`,
-  settings: (user) => `budgetapp_${user}_settings`,
+// ── Current user state (set by requireAuth) ──
+let currentUser = null; // { username, settings }
+
+// ── API Helper ──
+const API = {
+  get: (url) =>
+    fetch(url, { credentials: 'include' }).then((r) => r.json()),
+
+  post: (url, body) =>
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body),
+    }).then((r) => r.json()),
+
+  put: (url, body) =>
+    fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body),
+    }).then((r) => r.json()),
+
+  delete: (url) =>
+    fetch(url, {
+      method: 'DELETE',
+      credentials: 'include',
+    }).then((r) => r.json()),
 };
 
-// ── Data Helpers ──
-const loadData = (key) => {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-};
-
-const saveData = (key, data) => {
-  localStorage.setItem(key, JSON.stringify(data));
-};
-
-// ── Session ──
-const getSession = () => {
-  try {
-    const raw = sessionStorage.getItem(KEYS.SESSION);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-};
-
-const setSession = (username) => {
-  sessionStorage.setItem(KEYS.SESSION, JSON.stringify({ loggedInUser: username }));
-};
-
-const clearSession = () => {
-  sessionStorage.removeItem(KEYS.SESSION);
-};
-
-const requireAuth = () => {
-  const session = getSession();
-  if (!session || !session.loggedInUser) {
+// ── Auth ──
+const requireAuth = async () => {
+  const res = await API.get('/api/auth/me');
+  if (!res.success) {
     window.location.href = 'index.html';
     return null;
   }
-  return session.loggedInUser;
+  currentUser = res.data; // { username, settings }
+  return currentUser.username;
 };
 
-// ── User Helpers ──
-const getUsers = () => loadData(KEYS.USERS) || [];
+const logout = async () => {
+  await API.post('/api/auth/logout', {});
+  window.location.href = 'index.html';
+};
 
-const saveUsers = (users) => saveData(KEYS.USERS, users);
+// ── Transaction Helpers (async, API-backed) ──
+const getUserTransactions = async () => {
+  const res = await API.get('/api/transactions');
+  if (!res.success) return [];
+  // Normalize MongoDB _id → id so the rest of the frontend works unchanged
+  return res.data.map((t) => ({ ...t, id: t._id }));
+};
 
-const hashPassword = (password) => btoa(unescape(encodeURIComponent(password)));
-
-const verifyPassword = (password, hash) => hashPassword(password) === hash;
-
-// ── Transaction Helpers ──
-const getUserTransactions = (username) => loadData(KEYS.transactions(username)) || [];
-
-const saveUserTransactions = (username, transactions) => saveData(KEYS.transactions(username), transactions);
-
-// ── Settings Helpers ──
-const getUserSettings = (username) => loadData(KEYS.settings(username)) || { currency: 'USD', theme: 'light' };
-
-const saveUserSettings = (username, settings) => saveData(KEYS.settings(username), settings);
-
-// ── ID Generator ──
-const generateId = () => {
-  return 'xxxx-xxxx-xxxx'.replace(/x/g, () =>
-    Math.floor(Math.random() * 16).toString(16)
-  );
+// ── Settings Helpers (async, API-backed) ──
+const getUserSettings = async () => {
+  const res = await API.get('/api/settings');
+  return res.success ? res.data : { currency: 'USD' };
 };
 
 // ── Currency Formatting ──
@@ -163,12 +150,6 @@ const calculateTotalExpenses = (transactions) => {
   return transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
 };
 
-// ── Logout ──
-const logout = () => {
-  clearSession();
-  window.location.href = 'index.html';
-};
-
 // ── Navbar Active Link ──
 const setActiveNav = () => {
   const currentPage = window.location.pathname.split('/').pop() || 'index.html';
@@ -194,10 +175,9 @@ const initMobileMenu = () => {
 
 // ── Display username in nav ──
 const initNavUser = () => {
-  const session = getSession();
   const el = document.getElementById('navUsername');
-  if (el && session) {
-    el.textContent = session.loggedInUser;
+  if (el && currentUser) {
+    el.textContent = currentUser.username;
   }
 };
 

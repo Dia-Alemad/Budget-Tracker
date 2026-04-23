@@ -2,8 +2,8 @@
  * settings.js — Settings page logic
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  const username = requireAuth();
+document.addEventListener('DOMContentLoaded', async () => {
+  const username = await requireAuth();
   if (!username) return;
 
   setActiveNav();
@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btnLogout').addEventListener('click', logout);
 
-  const settings = getUserSettings(username);
+  const settings = await getUserSettings();
   let modalAction = null;
 
   // ── Pre-fill ──
@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('currency').value = settings.currency || 'USD';
 
   // ═══ Profile Form ═══
-  document.getElementById('profileForm').addEventListener('submit', (e) => {
+  document.getElementById('profileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const displayName = document.getElementById('displayName').value.trim();
 
@@ -33,17 +33,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     validateField(document.getElementById('displayName'), '');
 
-    // Note: We're not changing the actual username (that would require migrating all data)
-    // This just updates the display name in settings
-    const s = getUserSettings(username);
-    s.displayName = displayName;
-    saveUserSettings(username, s);
-
+    await API.put('/api/settings', { displayName });
     showToast('Profile updated successfully', 'success');
   });
 
   // ═══ Password Form ═══
-  document.getElementById('passwordForm').addEventListener('submit', (e) => {
+  document.getElementById('passwordForm').addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const current = document.getElementById('currentPassword').value;
@@ -52,18 +47,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let valid = true;
 
-    // Verify current password
-    const users = getUsers();
-    const user = users.find(u => u.username === username);
+    const currentPasswordInput = document.getElementById('currentPassword');
 
     if (!current) {
-      validateField(document.getElementById('currentPassword'), 'Enter your current password');
-      valid = false;
-    } else if (!user || !verifyPassword(current, user.passwordHash)) {
-      validateField(document.getElementById('currentPassword'), 'Incorrect current password');
+      validateField(currentPasswordInput, 'Enter your current password');
       valid = false;
     } else {
-      validateField(document.getElementById('currentPassword'), '');
+      validateField(currentPasswordInput, '');
     }
 
     if (!newPass) {
@@ -85,11 +75,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!valid) return;
 
-    // Update password
-    const idx = users.findIndex(u => u.username === username);
-    if (idx !== -1) {
-      users[idx].passwordHash = hashPassword(newPass);
-      saveUsers(users);
+    const res = await API.put('/api/settings/password', {
+      currentPassword: current,
+      newPassword: newPass,
+    });
+
+    if (!res.success) {
+      validateField(currentPasswordInput, res.message || 'Incorrect current password');
+      return;
     }
 
     // Clear form
@@ -101,12 +94,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ═══ Currency Form ═══
-  document.getElementById('currencyForm').addEventListener('submit', (e) => {
+  document.getElementById('currencyForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const currency = document.getElementById('currency').value;
-    const s = getUserSettings(username);
-    s.currency = currency;
-    saveUserSettings(username, s);
+    await API.put('/api/settings', { currency });
     showToast('Currency preference saved', 'success');
   });
 
@@ -128,8 +119,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target === e.currentTarget) hideModal();
   });
 
-  document.getElementById('modalConfirm').addEventListener('click', () => {
-    if (modalAction) modalAction();
+  document.getElementById('modalConfirm').addEventListener('click', async () => {
+    if (modalAction) await modalAction();
     hideModal();
   });
 
@@ -151,10 +142,8 @@ document.addEventListener('DOMContentLoaded', () => {
     showModal(
       'Clear All Data',
       'This will permanently delete all your transactions and settings. Your account will remain active. Are you sure?',
-      () => {
-        localStorage.removeItem(KEYS.transactions(username));
-        localStorage.removeItem(KEYS.settings(username));
-        saveUserSettings(username, { currency: 'USD', theme: 'light' });
+      async () => {
+        await API.delete('/api/settings/data');
         showToast('All data cleared successfully', 'success');
       }
     );
@@ -165,17 +154,8 @@ document.addEventListener('DOMContentLoaded', () => {
     showModal(
       'Delete Account',
       `This will permanently delete your account "${username}" and all associated data. You will be logged out. Are you sure?`,
-      () => {
-        // Remove user's data
-        localStorage.removeItem(KEYS.transactions(username));
-        localStorage.removeItem(KEYS.settings(username));
-
-        // Remove user from users array
-        const users = getUsers().filter(u => u.username !== username);
-        saveUsers(users);
-
-        // Logout
-        clearSession();
+      async () => {
+        await API.delete('/api/settings/account');
         showToast('Account deleted', 'info');
         setTimeout(() => {
           window.location.href = 'index.html';

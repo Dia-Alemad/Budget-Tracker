@@ -2,8 +2,8 @@
  * transactions.js — Transactions list page logic
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  const username = requireAuth();
+document.addEventListener('DOMContentLoaded', async () => {
+  const username = await requireAuth();
   if (!username) return;
 
   setActiveNav();
@@ -15,9 +15,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btnLogout').addEventListener('click', logout);
 
-  const settings = getUserSettings(username);
+  const settings = await getUserSettings();
   const currency = settings.currency || 'USD';
-  let allTransactions = getUserTransactions(username);
+  let allTransactions = await getUserTransactions();
   let deleteTargetId = null;
 
   // ── Populate Category Filter ──
@@ -55,14 +55,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const renderTransactions = () => {
     const filtered = getFilteredTransactions();
-    // Sort newest first
     filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 
     const listEl = document.getElementById('transactionsList');
     const emptyEl = document.getElementById('transactionsEmpty');
     const countEl = document.getElementById('transactionCount');
 
-    // Update filtered stats
     const filteredIncome = filtered.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
     const filteredExpenses = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
     document.getElementById('filteredIncome').textContent = formatCurrency(filteredIncome, currency);
@@ -116,7 +114,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     listEl.appendChild(list);
 
-    // Attach delete listeners
     list.querySelectorAll('.btn-delete').forEach(btn => {
       btn.addEventListener('click', () => {
         deleteTargetId = btn.dataset.id;
@@ -148,19 +145,22 @@ document.addEventListener('DOMContentLoaded', () => {
     deleteTargetId = null;
   });
 
-  document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+  document.getElementById('btnConfirmDelete').addEventListener('click', async () => {
     if (deleteTargetId) {
-      allTransactions = allTransactions.filter(t => t.id !== deleteTargetId);
-      saveUserTransactions(username, allTransactions);
-      deleteTargetId = null;
-      document.getElementById('deleteModal').classList.remove('active');
-      updateBalanceCard();
-      renderTransactions();
-      showToast('Transaction deleted', 'success');
+      const res = await API.delete(`/api/transactions/${deleteTargetId}`);
+      if (res.success) {
+        allTransactions = allTransactions.filter(t => t.id !== deleteTargetId);
+        deleteTargetId = null;
+        document.getElementById('deleteModal').classList.remove('active');
+        updateBalanceCard();
+        renderTransactions();
+        showToast('Transaction deleted', 'success');
+      } else {
+        showToast('Failed to delete transaction', 'error');
+      }
     }
   });
 
-  // Close modal on overlay click
   document.getElementById('deleteModal').addEventListener('click', (e) => {
     if (e.target === e.currentTarget) {
       e.currentTarget.classList.remove('active');
@@ -199,7 +199,6 @@ document.addEventListener('DOMContentLoaded', () => {
       doc.setTextColor(100, 116, 139);
       doc.text(`Generated on ${formatDate(todayISO())} for ${username}`, 14, 28);
 
-      // Summary of filtered results
       const totalIncome = filtered.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
       const totalExpenses = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
       const net = totalIncome - totalExpenses;
@@ -256,4 +255,3 @@ document.addEventListener('DOMContentLoaded', () => {
   updateBalanceCard();
   renderTransactions();
 });
-

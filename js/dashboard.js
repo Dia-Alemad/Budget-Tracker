@@ -2,28 +2,25 @@
  * dashboard.js — Dashboard page logic
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  const username = requireAuth();
+document.addEventListener('DOMContentLoaded', async () => {
+  const username = await requireAuth();
   if (!username) return;
 
-  // Init nav
   setActiveNav();
   initMobileMenu();
   initNavUser();
 
-  // Set avatar initial
   const avatar = document.getElementById('navAvatar');
   if (avatar) avatar.textContent = username.charAt(0).toUpperCase();
 
-  // Logout
   document.getElementById('btnLogout').addEventListener('click', logout);
 
-  // Load data
-  const transactions = getUserTransactions(username);
-  const settings = getUserSettings(username);
+  const [transactions, settings] = await Promise.all([
+    getUserTransactions(),
+    getUserSettings(),
+  ]);
   const currency = settings.currency || 'USD';
 
-  // ── Stat Cards ──
   const balance = calculateBalance(transactions);
   const income = calculateTotalIncome(transactions);
   const expenses = calculateTotalExpenses(transactions);
@@ -32,7 +29,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('totalIncome').textContent = formatCurrency(income, currency);
   document.getElementById('totalExpenses').textContent = formatCurrency(expenses, currency);
 
-  // ── Recent Transactions ──
   const sorted = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
   const recent = sorted.slice(0, 5);
   const container = document.getElementById('recentTransactions');
@@ -70,7 +66,6 @@ document.addEventListener('DOMContentLoaded', () => {
     container.appendChild(list);
   }
 
-  // ── Spending Chart (Doughnut) ──
   const expenseTransactions = transactions.filter(t => t.type === 'expense');
   const chartEmpty = document.getElementById('chartEmpty');
   const canvas = document.getElementById('summaryChart');
@@ -81,7 +76,6 @@ document.addEventListener('DOMContentLoaded', () => {
   } else {
     chartEmpty.style.display = 'none';
 
-    // Aggregate by category
     const categoryTotals = {};
     expenseTransactions.forEach(t => {
       categoryTotals[t.category] = (categoryTotals[t.category] || 0) + t.amount;
@@ -131,4 +125,3 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
-

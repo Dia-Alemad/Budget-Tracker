@@ -2,8 +2,8 @@
  * add-transaction.js — Add / Edit transaction logic
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  const username = requireAuth();
+document.addEventListener('DOMContentLoaded', async () => {
+  const username = await requireAuth();
   if (!username) return;
 
   setActiveNav();
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ── Set default date to today ──
   const dateInput = document.getElementById('date');
   dateInput.value = todayISO();
-  dateInput.max = todayISO(); // No future dates
+  dateInput.max = todayISO();
 
   // ── Check if editing ──
   const params = new URLSearchParams(window.location.search);
@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let existingTransaction = null;
 
   if (editId) {
-    const transactions = getUserTransactions(username);
+    const transactions = await getUserTransactions();
     existingTransaction = transactions.find(t => t.id === editId);
 
     if (existingTransaction) {
@@ -48,7 +48,6 @@ document.addEventListener('DOMContentLoaded', () => {
         Update Transaction
       `;
 
-      // Pre-fill form
       if (existingTransaction.type === 'income') {
         document.getElementById('typeIncome').checked = true;
       } else {
@@ -63,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── Form Submit ──
   const form = document.getElementById('transactionForm');
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const type = document.querySelector('input[name="type"]:checked')?.value;
@@ -74,7 +73,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let valid = true;
 
-    // Validate amount
     if (!amount || isNaN(amount) || amount <= 0) {
       validateField(document.getElementById('amount'), 'Enter a positive amount');
       valid = false;
@@ -82,7 +80,6 @@ document.addEventListener('DOMContentLoaded', () => {
       validateField(document.getElementById('amount'), '');
     }
 
-    // Validate category
     if (!category) {
       validateField(categorySelect, 'Select a category');
       valid = false;
@@ -90,7 +87,6 @@ document.addEventListener('DOMContentLoaded', () => {
       validateField(categorySelect, '');
     }
 
-    // Validate description
     if (!description) {
       validateField(document.getElementById('description'), 'Enter a description');
       valid = false;
@@ -98,7 +94,6 @@ document.addEventListener('DOMContentLoaded', () => {
       validateField(document.getElementById('description'), '');
     }
 
-    // Validate date
     if (!date) {
       validateField(dateInput, 'Select a date');
       valid = false;
@@ -111,39 +106,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!valid) return;
 
-    const transactions = getUserTransactions(username);
-
     if (isEditing) {
-      // Update existing
-      const idx = transactions.findIndex(t => t.id === editId);
-      if (idx !== -1) {
-        transactions[idx] = {
-          ...transactions[idx],
-          type,
-          amount,
-          category,
-          description,
-          date,
-        };
+      const res = await API.put(`/api/transactions/${editId}`, {
+        type, amount, category, description, date,
+      });
+      if (!res.success) {
+        showToast('Failed to update', 'error');
+        return;
       }
       showToast('Transaction updated successfully', 'success');
     } else {
-      // Create new
-      const newTransaction = {
-        id: generateId(),
-        type,
-        amount,
-        category,
-        description,
-        date,
-      };
-      transactions.push(newTransaction);
+      const res = await API.post('/api/transactions', {
+        type, amount, category, description, date,
+      });
+      if (!res.success) {
+        showToast('Failed to save', 'error');
+        return;
+      }
       showToast('Transaction added successfully', 'success');
     }
 
-    saveUserTransactions(username, transactions);
-
-    // Redirect after short delay
     setTimeout(() => {
       window.location.href = 'transactions.html';
     }, 800);
